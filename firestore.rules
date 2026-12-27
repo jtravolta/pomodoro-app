@@ -1,0 +1,288 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function hasParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidUrlOrEmpty(val) {
+      return val is string && val.size() <= 500 &&
+        (val == '' || val.matches('^https://.+'));
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidDateKeyOrEmpty(val) {
+      return val is string && val.size() <= 10 &&
+        (val == '' || val.matches('^\\d{4}-\\d{2}-\\d{2}$'));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'focusMinutes',
+          'shortBreakMinutes',
+          'longBreakMinutes',
+          'longBreakInterval',
+          'dailyGoal',
+          'autoStartBreaks',
+          'autoStartFocus',
+          'chimeEnabled',
+          'chimeTone',
+          'chimeVolume',
+          'ambientAutoPlay',
+          'ambientRain',
+          'ambientBrown',
+          'ambientWind',
+          'theme',
+          'scratchpad',
+          'currentStreak',
+          'bestStreak',
+          'lastCompletedDate',
+          'webhookUrl',
+          'webhookEnabled',
+          'webhookEvents',
+          'feedUrl',
+          'lastSyncedAt',
+          'guestMigrated',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'focusMinutes',
+          'shortBreakMinutes',
+          'longBreakMinutes',
+          'longBreakInterval',
+          'dailyGoal',
+          'autoStartBreaks',
+          'autoStartFocus',
+          'chimeEnabled',
+          'chimeTone',
+          'chimeVolume',
+          'ambientAutoPlay',
+          'ambientRain',
+          'ambientBrown',
+          'ambientWind',
+          'theme',
+          'scratchpad',
+          'currentStreak',
+          'bestStreak',
+          'lastCompletedDate',
+          'webhookUrl',
+          'webhookEnabled',
+          'webhookEvents',
+          'feedUrl',
+          'lastSyncedAt',
+          'guestMigrated',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        data.ownerId.size() <= 128 &&
+        data.focusMinutes is number && data.focusMinutes >= 1 && data.focusMinutes <= 120 &&
+        data.shortBreakMinutes is number && data.shortBreakMinutes >= 1 && data.shortBreakMinutes <= 60 &&
+        data.longBreakMinutes is number && data.longBreakMinutes >= 1 && data.longBreakMinutes <= 60 &&
+        data.longBreakInterval is number && data.longBreakInterval >= 2 && data.longBreakInterval <= 10 &&
+        data.dailyGoal is number && data.dailyGoal >= 1 && data.dailyGoal <= 24 &&
+        data.autoStartBreaks is bool &&
+        data.autoStartFocus is bool &&
+        data.chimeEnabled is bool &&
+        data.chimeTone in ['bowl', 'bell', 'marimba'] &&
+        data.chimeVolume is number && data.chimeVolume >= 0 && data.chimeVolume <= 1 &&
+        data.ambientAutoPlay is bool &&
+        data.ambientRain is number && data.ambientRain >= 0 && data.ambientRain <= 1 &&
+        data.ambientBrown is number && data.ambientBrown >= 0 && data.ambientBrown <= 1 &&
+        data.ambientWind is number && data.ambientWind >= 0 && data.ambientWind <= 1 &&
+        data.theme in ['light', 'dark', 'system'] &&
+        data.scratchpad is string && data.scratchpad.size() <= 5000 &&
+        data.currentStreak is number && data.currentStreak >= 0 && data.currentStreak <= 10000 &&
+        data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 10000 &&
+        isValidDateKeyOrEmpty(data.lastCompletedDate) &&
+        isValidUrlOrEmpty(data.webhookUrl) &&
+        data.webhookEnabled is bool &&
+        data.webhookEvents is list &&
+        data.webhookEvents.size() <= 10 &&
+        data.webhookEvents.hasOnly(['session.completed', 'task.created', 'task.completed', 'task.updated']) &&
+        isValidUrlOrEmpty(data.feedUrl) &&
+        data.lastSyncedAt is string && data.lastSyncedAt.size() <= 40 &&
+        data.guestMigrated is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'completed',
+          'completedPomodoros',
+          'estimatedPomodoros',
+          'source',
+          'externalId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'completed',
+          'completedPomodoros',
+          'estimatedPomodoros',
+          'source',
+          'externalId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        data.ownerId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.completed is bool &&
+        data.completedPomodoros is number && data.completedPomodoros >= 0 && data.completedPomodoros <= 500 &&
+        data.estimatedPomodoros is number && data.estimatedPomodoros >= 1 && data.estimatedPomodoros <= 50 &&
+        data.source in ['local', 'feed', 'import'] &&
+        data.externalId is string && data.externalId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSession(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'taskId',
+          'taskTitle',
+          'mode',
+          'durationMinutes',
+          'dateKey',
+          'completedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'taskId',
+          'taskTitle',
+          'mode',
+          'durationMinutes',
+          'dateKey',
+          'completedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        data.ownerId.size() <= 128 &&
+        data.taskId is string && data.taskId.size() <= 128 &&
+        data.taskTitle is string && data.taskTitle.size() <= 200 &&
+        data.mode == 'focus' &&
+        data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 120 &&
+        isValidDateKey(data.dateKey) &&
+        data.completedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'focusMinutes', 'shortBreakMinutes', 'longBreakMinutes', 'longBreakInterval',
+            'dailyGoal', 'autoStartBreaks', 'autoStartFocus',
+            'chimeEnabled', 'chimeTone', 'chimeVolume',
+            'ambientAutoPlay', 'ambientRain', 'ambientBrown', 'ambientWind',
+            'theme', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['scratchpad', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['currentStreak', 'bestStreak', 'lastCompletedDate', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['webhookUrl', 'webhookEnabled', 'webhookEvents', 'feedUrl', 'lastSyncedAt', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['guestMigrated', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastSyncedAt', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['dailyGoal', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'updatedAt'])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      match /tasks/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && isOwner(userId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(taskId) &&
+          isValidTask(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasParentUser(userId);
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(taskId) &&
+          isValidTask(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'estimatedPomodoros', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['completedPomodoros', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'completed', 'estimatedPomodoros', 'updatedAt'])
+          ) &&
+          hasParentUser(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(taskId) && hasParentUser(userId);
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(sessionId) &&
+          isValidSession(incoming(), userId) &&
+          incoming().completedAt == request.time &&
+          hasParentUser(userId);
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(sessionId) && hasParentUser(userId);
+      }
+    }
+  }
+}

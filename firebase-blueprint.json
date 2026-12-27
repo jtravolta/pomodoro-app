@@ -1,0 +1,157 @@
+{
+  "entities": {
+    "UserDeskProfile": {
+      "title": "User Desk Profile",
+      "description": "User preferences, timer durations, audio settings, daily streak summary, scratchpad note, and external sync configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "focusMinutes": { "type": "number", "description": "Focus duration in minutes (1-120)" },
+        "shortBreakMinutes": { "type": "number", "description": "Short break duration in minutes (1-60)" },
+        "longBreakMinutes": { "type": "number", "description": "Long break duration in minutes (1-60)" },
+        "longBreakInterval": { "type": "number", "description": "Focus sessions before a long break (2-10)" },
+        "dailyGoal": { "type": "number", "description": "Daily completed focus sessions goal (1-24)" },
+        "autoStartBreaks": { "type": "boolean" },
+        "autoStartFocus": { "type": "boolean" },
+        "chimeEnabled": { "type": "boolean" },
+        "chimeTone": { "type": "string", "enum": ["bowl", "bell", "marimba"] },
+        "chimeVolume": { "type": "number" },
+        "ambientAutoPlay": { "type": "boolean" },
+        "ambientRain": { "type": "number" },
+        "ambientBrown": { "type": "number" },
+        "ambientWind": { "type": "number" },
+        "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+        "scratchpad": { "type": "string", "maxLength": 5000 },
+        "currentStreak": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "lastCompletedDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+        },
+        "webhookUrl": { "type": "string", "maxLength": 500 },
+        "webhookEnabled": { "type": "boolean" },
+        "webhookEvents": {
+          "type": "array",
+          "description": "Enabled webhook event names (max 10)"
+        },
+        "feedUrl": { "type": "string", "maxLength": 500 },
+        "lastSyncedAt": { "type": "string", "maxLength": 40 },
+        "guestMigrated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "focusMinutes",
+        "shortBreakMinutes",
+        "longBreakMinutes",
+        "longBreakInterval",
+        "dailyGoal",
+        "autoStartBreaks",
+        "autoStartFocus",
+        "chimeEnabled",
+        "chimeTone",
+        "chimeVolume",
+        "ambientAutoPlay",
+        "ambientRain",
+        "ambientBrown",
+        "ambientWind",
+        "theme",
+        "scratchpad",
+        "currentStreak",
+        "bestStreak",
+        "lastCompletedDate",
+        "webhookUrl",
+        "webhookEnabled",
+        "webhookEvents",
+        "feedUrl",
+        "lastSyncedAt",
+        "guestMigrated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaskItem": {
+      "title": "Task Item",
+      "description": "A study desk task tracking estimated and completed pomodoros plus optional external sync identifiers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "completed": { "type": "boolean" },
+        "completedPomodoros": { "type": "number" },
+        "estimatedPomodoros": { "type": "number" },
+        "source": { "type": "string", "enum": ["local", "feed", "import"] },
+        "externalId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "completed",
+        "completedPomodoros",
+        "estimatedPomodoros",
+        "source",
+        "externalId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FocusSession": {
+      "title": "Focus Session",
+      "description": "Immutable completed focus interval record used for daily streaks and 7-day history charts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskId": { "type": "string", "maxLength": 128 },
+        "taskTitle": { "type": "string", "maxLength": 200 },
+        "mode": { "type": "string", "enum": ["focus"] },
+        "durationMinutes": { "type": "number" },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "taskId",
+        "taskTitle",
+        "mode",
+        "durationMinutes",
+        "dateKey",
+        "completedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserDeskProfile" },
+      "description": "Owner-only study desk preferences, scratchpad note, streaks, and external sync configuration."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "Owner-only task checklist items linked to the parent user desk document."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "Owner-only completed focus sessions (immutable once created)."
+    }
+  }
+}

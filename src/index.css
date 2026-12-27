@@ -1,0 +1,142 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --color-canvas: #f6f7f5;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef0ec;
+  --color-hairline: #e2e6e1;
+  --color-hairline-strong: #cdd3cb;
+  --color-ink: #1b211f;
+  --color-ink-muted: #5c6662;
+  --color-ink-faint: #7b8681;
+
+  --color-focus: #2e5e4e;
+  --color-focus-hover: #244b3e;
+  --color-focus-soft: #e6efeb;
+  --color-short: #456880;
+  --color-short-hover: #365468;
+  --color-short-soft: #e8eef3;
+  --color-long: #68587a;
+  --color-long-hover: #534662;
+  --color-long-soft: #efecf3;
+  --color-danger: #b5453c;
+  --color-danger-soft: #f7eceb;
+}
+
+.dark {
+  --color-canvas: #101513;
+  --color-surface: #171d1b;
+  --color-surface-muted: #1e2623;
+  --color-hairline: #252f2c;
+  --color-hairline-strong: #33403c;
+  --color-ink: #edf0ee;
+  --color-ink-muted: #99a6a1;
+  --color-ink-faint: #6f7c77;
+
+  --color-focus: #6fa892;
+  --color-focus-hover: #81b8a3;
+  --color-focus-soft: #1a2923;
+  --color-short: #7fa3bd;
+  --color-short-hover: #93b3ca;
+  --color-short-soft: #1a252d;
+  --color-long: #a896ba;
+  --color-long-hover: #b8a8c9;
+  --color-long-soft: #242029;
+  --color-danger: #de7d74;
+  --color-danger-soft: #2d1c1a;
+}
+
+@theme inline {
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface);
+  --color-surface-muted: var(--color-surface-muted);
+  --color-hairline: var(--color-hairline);
+  --color-hairline-strong: var(--color-hairline-strong);
+  --color-ink: var(--color-ink);
+  --color-ink-muted: var(--color-ink-muted);
+  --color-ink-faint: var(--color-ink-faint);
+
+  --color-focus: var(--color-focus);
+  --color-focus-hover: var(--color-focus-hover);
+  --color-focus-soft: var(--color-focus-soft);
+  --color-short: var(--color-short);
+  --color-short-hover: var(--color-short-hover);
+  --color-short-soft: var(--color-short-soft);
+  --color-long: var(--color-long);
+  --color-long-hover: var(--color-long-hover);
+  --color-long-soft: var(--color-long-soft);
+  --color-danger: var(--color-danger);
+  --color-danger-soft: var(--color-danger-soft);
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    min-height: 100vh;
+    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+
+  /* Custom subtle range slider styling */
+  input[type="range"].desk-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-hairline-strong);
+    outline: none;
+  }
+
+  input[type="range"].desk-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--color-focus);
+    border: 2px solid var(--color-surface);
+    cursor: pointer;
+    transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  input[type="range"].desk-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+  }
+
+  input[type="range"].desk-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--color-focus);
+    border: 2px solid var(--color-surface);
+    cursor: pointer;
+  }
+
+  input[type="range"].desk-slider:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px var(--color-focus-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
